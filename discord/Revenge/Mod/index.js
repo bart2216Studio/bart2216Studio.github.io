@@ -8,6 +8,7 @@
   storage.key ??= "";
   storage.base ??= "";
   storage.lang ??= "fr";
+  storage.send ??= true;
 
   let unregs = [];
 
@@ -67,7 +68,16 @@
       null,
       React.createElement(Field, { label: "URL de l'API", k: "base", placeholder: "https://site/api/" }),
       React.createElement(Field, { label: "Clé API", k: "key", placeholder: "bart_..." }),
-      React.createElement(Field, { label: "Langue (fr / en)", k: "lang", placeholder: "fr" })
+      React.createElement(Field, { label: "Langue (fr / en)", k: "lang", placeholder: "fr" }),
+      React.createElement(
+        ReactNative.View,
+        { style: { padding: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" } },
+        React.createElement(ReactNative.Text, { style: { color: "#fff" } }, "Envoyer le résultat dans le salon"),
+        React.createElement(ReactNative.Switch, {
+          value: !!storage.send,
+          onValueChange: (v) => (storage.send = v),
+        })
+      )
     );
   }
 
@@ -78,21 +88,25 @@
   return {
     onLoad() {
       const messages = findByProps("sendBotMessage");
+      const actions = findByProps("sendMessage", "receiveMessage");
       const reply = (ctx, text) => {
         if (messages?.sendBotMessage) messages.sendBotMessage(ctx.channel.id, text);
         else return { content: text };
       };
       const base = { applicationId: "-1", inputType: 1, type: 1 };
 
-      const run = async (args) => {
-        const game = args.find((a) => a.name === "game")?.value;
-        if (!storage.key || !storage.base)
-          return "Configure l'API : /modconfig url: key: (ou Paramètres du plugin).";
-        try {
-          return format(game, await searchMods(game));
-        } catch (e) {
-          return "Erreur API : " + (e?.message || e);
+      const send = (ctx, text) => {
+        if (storage.send && actions?.sendMessage) {
+          try {
+            actions.sendMessage(ctx.channel.id, {
+              content: text, tts: false, invalidEmojis: [], validNonShortcutEmojis: [],
+            }, undefined, {});
+            return;
+          } catch (e) {
+            text = "Envoi impossible : " + (e?.message || e);
+          }
         }
+        return reply(ctx, text);
       };
 
       unregs.push(
@@ -100,34 +114,22 @@
           ...base,
           name: "mod",
           displayName: "mod",
-          description: "Cherche un mod (visible que par toi)",
-          displayDescription: "Cherche un mod (visible que par toi)",
+          description: "Cherche un mod",
+          displayDescription: "Cherche un mod",
           options: [opt("game", "Nom du jeu", 3, true)],
-          execute: async (args, ctx) => reply(ctx, await run(args)),
-        }),
-        registerCommand({
-          ...base,
-          name: "modsend",
-          displayName: "modsend",
-          description: "Cherche un mod et l'envoie dans le salon",
-          displayDescription: "Cherche un mod et l'envoie dans le salon",
-          options: [opt("game", "Nom du jeu", 3, true)],
-          execute: async (args) => ({ content: await run(args) }),
-        }),
-        registerCommand({
-          ...base,
-          name: "modconfig",
-          displayName: "modconfig",
-          description: "Configure l'API du plugin Mod Search",
-          displayDescription: "Configure l'API du plugin Mod Search",
-          options: [
-            opt("url", "URL de l'API", 3, false),
-            opt("key", "Clé API", 3, false),
-            opt("lang", "Langue (fr / en)", 3, false),
-          ],
-          execute: (args, ctx) => {
-            for (const a of args) storage[a.name === "url" ? "base" : a.name] = String(a.value).trim();
-            return reply(ctx, `Config enregistrée. URL: ${storage.base || "—"} | clé: ${storage.key ? "définie" : "—"} | langue: ${storage.lang}`);
+          execute: async (args, ctx) => {
+            const game = args.find((a) => a.name === "game")?.value;
+            let text;
+            if (!storage.key || !storage.base) {
+              text = "Configure l'API dans les paramètres du plugin.";
+            } else {
+              try {
+                text = format(game, await searchMods(game));
+              } catch (e) {
+                text = "Erreur API : " + (e?.message || e);
+              }
+            }
+            return send(ctx, text);
           },
         })
       );
