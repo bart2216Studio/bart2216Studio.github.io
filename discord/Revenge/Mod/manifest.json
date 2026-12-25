@@ -3,6 +3,6 @@
   "description": "Ajoute /mod game: pour chercher un mod sur bart_2216 Modding.",
   "authors": [{ "name": "bart_2216 Studio" }],
   "main": "index.js",
-  "hash": "v1",
+  "hash": "v2",
   "vendetta": { "icon": "ic_search" }
 }
