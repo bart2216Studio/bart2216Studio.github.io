@@ -33,10 +33,9 @@
     return mods
       .slice(0, 15)
       .map((m) => {
+        const pu = m.page_url;
         const link =
-          (m.page_url && (m.page_url[storage.lang] || m.page_url.en)) ||
-          m.download_url ||
-          "";
+          (typeof pu === "string" ? pu : pu && (pu[storage.lang] || pu.en || pu.fr)) || "";
         return `[**${m.title}**](${link})`;
       })
       .join("\n")
@@ -79,46 +78,41 @@
   return {
     onLoad() {
       const messages = findByProps("sendBotMessage");
-      const actions = findByProps("sendMessage", "receiveMessage");
       const reply = (ctx, text) => {
         if (messages?.sendBotMessage) messages.sendBotMessage(ctx.channel.id, text);
         else return { content: text };
       };
       const base = { applicationId: "-1", inputType: 1, type: 1 };
 
+      const run = async (args) => {
+        const game = args.find((a) => a.name === "game")?.value;
+        if (!storage.key || !storage.base)
+          return "Configure l'API : /modconfig url: key: (ou Paramètres du plugin).";
+        try {
+          return format(game, await searchMods(game));
+        } catch (e) {
+          return "Erreur API : " + (e?.message || e);
+        }
+      };
+
       unregs.push(
         registerCommand({
           ...base,
           name: "mod",
           displayName: "mod",
-          description: "Cherche un mod",
-          displayDescription: "Cherche un mod",
-          options: [
-            opt("game", "Nom du jeu", 3, true),
-            opt("send", "Envoyer dans le salon", 5, false),
-          ],
-          execute: async (args, ctx) => {
-            const game = args.find((a) => a.name === "game")?.value;
-            const send = args.find((a) => a.name === "send")?.value;
-            let text;
-            if (!storage.key || !storage.base) {
-              text = "Configure l'API : /modconfig url: key: (ou Paramètres du plugin).";
-            } else {
-              try {
-                text = format(game, await searchMods(game));
-              } catch (e) {
-                text = "Erreur API : " + (e?.message || e);
-              }
-            }
-            if (send) {
-              if (actions?.sendMessage) {
-                actions.sendMessage(ctx.channel.id, { content: text, invalidEmojis: [], tts: false });
-                return;
-              }
-              return { content: text };
-            }
-            return reply(ctx, text);
-          },
+          description: "Cherche un mod (visible que par toi)",
+          displayDescription: "Cherche un mod (visible que par toi)",
+          options: [opt("game", "Nom du jeu", 3, true)],
+          execute: async (args, ctx) => reply(ctx, await run(args)),
+        }),
+        registerCommand({
+          ...base,
+          name: "modsend",
+          displayName: "modsend",
+          description: "Cherche un mod et l'envoie dans le salon",
+          displayDescription: "Cherche un mod et l'envoie dans le salon",
+          options: [opt("game", "Nom du jeu", 3, true)],
+          execute: async (args) => ({ content: await run(args) }),
         }),
         registerCommand({
           ...base,
