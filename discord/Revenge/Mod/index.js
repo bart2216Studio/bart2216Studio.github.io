@@ -16,13 +16,15 @@
     const url =
       storage.base +
       "?key=" + encodeURIComponent(storage.key) +
-      "&lang=" + encodeURIComponent(storage.lang) +
-      "&game=" + encodeURIComponent(game);
+      "&lang=" + encodeURIComponent(storage.lang);
     const res = await fetch(url);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     const list = Array.isArray(data) ? data : data.mods || data.results || [];
-    return list;
+    const norm = (t) =>
+      String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    const q = norm(game);
+    return list.filter((m) => norm(m.game).includes(q) || norm(m.title).includes(q));
   }
 
   function format(game, mods) {
@@ -68,6 +70,7 @@
   return {
     onLoad() {
       const messages = findByProps("sendBotMessage");
+      const actions = findByProps("sendMessage", "receiveMessage");
       unregister = registerCommand({
         name: "mod",
         displayName: "mod",
@@ -107,7 +110,13 @@
               text = "Erreur API : " + (e?.message || e);
             }
           }
-          if (send) return { content: text };
+          if (send) {
+            if (actions?.sendMessage) {
+              actions.sendMessage(ctx.channel.id, { content: text, invalidEmojis: [], tts: false });
+              return;
+            }
+            return { content: text };
+          }
           if (messages?.sendBotMessage) messages.sendBotMessage(ctx.channel.id, text);
           else return { content: text };
         },
