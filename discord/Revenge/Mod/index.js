@@ -8,7 +8,6 @@
   storage.key ??= "";
   storage.base ??= "";
   storage.lang ??= "fr";
-  storage.send ??= true;
 
   let unregs = [];
 
@@ -68,16 +67,7 @@
       null,
       React.createElement(Field, { label: "URL de l'API", k: "base", placeholder: "https://site/api/" }),
       React.createElement(Field, { label: "Clé API", k: "key", placeholder: "bart_..." }),
-      React.createElement(Field, { label: "Langue (fr / en)", k: "lang", placeholder: "fr" }),
-      React.createElement(
-        ReactNative.View,
-        { style: { padding: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" } },
-        React.createElement(ReactNative.Text, { style: { color: "#fff" } }, "Envoyer le résultat dans le salon"),
-        React.createElement(ReactNative.Switch, {
-          value: !!storage.send,
-          onValueChange: (v) => (storage.send = v),
-        })
-      )
+      React.createElement(Field, { label: "Langue (fr / en)", k: "lang", placeholder: "fr" })
     );
   }
 
@@ -95,8 +85,8 @@
       };
       const base = { applicationId: "-1", inputType: 1, type: 1 };
 
-      const send = (ctx, text) => {
-        if (storage.send && actions?.sendMessage) {
+      const send = (ctx, text, pub) => {
+        if (pub && actions?.sendMessage) {
           try {
             actions.sendMessage(ctx.channel.id, {
               content: text, tts: false, invalidEmojis: [], validNonShortcutEmojis: [],
@@ -116,9 +106,13 @@
           displayName: "mod",
           description: "Cherche un mod",
           displayDescription: "Cherche un mod",
-          options: [opt("game", "Nom du jeu", 3, true)],
+          options: [
+            opt("game", "Nom du jeu", 3, true),
+            opt("send", "true = envoyer dans le salon (sinon visible que par toi)", 5, false),
+          ],
           execute: async (args, ctx) => {
             const game = args.find((a) => a.name === "game")?.value;
+            const pub = args.find((a) => a.name === "send")?.value === true;
             let text;
             if (!storage.key || !storage.base) {
               text = "Configure l'API dans les paramètres du plugin.";
@@ -129,7 +123,7 @@
                 text = "Erreur API : " + (e?.message || e);
               }
             }
-            return send(ctx, text);
+            return send(ctx, text, pub);
           },
         })
       );
