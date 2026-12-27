@@ -1,0 +1,18 @@
+{
+    "id": "copy-role-color",
+    "name": "CopyRoleColor",
+    "description": "Copy a role's color as hex by long pressing it",
+    "authors": [
+        {
+            "name": "MSMA",
+            "id": "307215253811363843"
+        }
+    ],
+    "main": "index.js",
+    "type": "plugin",
+    "spec": 3,
+    "version": "1.0.0",
+    "vendetta": {
+        "icon": "ic_custom_color"
+    }
+}
