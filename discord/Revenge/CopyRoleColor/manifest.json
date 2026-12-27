@@ -1,20 +1,18 @@
 {
-  "format": 1,
-  "id": "com.msma.copyrolecolor",
-  "name": "CopyRoleColor",
-  "description": "Copy a role's color as a HEX value by long-pressing its role pill.",
-  "author": "MSMA <307215253811363843>",
-  "version": "1.0.1",
-  "icon": "ic_custom_color",
-  "dependencies": {
-    "revenge.api": {
-      "version": ">=1 <2"
-    },
-    "discord": {
-      "version": "*"
+    "id": "copy-role-color",
+    "name": "CopyRoleColor",
+    "description": "Copy a role's color as hex by long pressing it",
+    "authors": [
+        {
+            "name": "MSMA",
+            "id": "307215253811363843"
+        }
+    ],
+    "main": "src/index.tsx",
+    "type": "plugin",
+    "spec": 3,
+    "version": "1.0.0",
+    "vendetta": {
+        "icon": "ic_custom_color"
     }
-  },
-  "dist": {
-    "script": "index.js"
-  }
 }
